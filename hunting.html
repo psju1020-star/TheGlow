@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>빛의 마을 - 사냥터</title>
+  <style>
+    :root { --ink:#171622; --paper:#f5e8c8; --gold:#f6c94a; --coral:#ed7459; --mint:#79d5bd; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--ink); }
+    body { color:var(--paper); font-family:Georgia, 'Times New Roman', serif; touch-action:none; }
+    .screen { position:relative; width:100%; height:100%; overflow:hidden; background:#171622; }
+    header { position:absolute; z-index:2; top:max(18px, env(safe-area-inset-top)); left:20px; right:20px; display:flex; align-items:flex-start; justify-content:space-between; }
+    .eyebrow { color:var(--gold); font:700 11px monospace; letter-spacing:3px; }
+    h1 { margin:8px 0 0; font-size:28px; line-height:1; text-shadow:3px 3px #3b3158; }
+    .back { padding:9px 10px; border:2px solid #827397; color:var(--paper); background:#262137; font:700 10px monospace; text-decoration:none; }
+    main { width:100%; height:100%; display:grid; place-items:center; }
+    canvas { display:block; width:min(100vw, calc(100vh * .78)); height:min(100vh, calc(100vw * 1.282)); max-height:100%; image-rendering:pixelated; background:#182932; box-shadow:0 0 0 3px #0b0910, 0 0 70px #0a0811; }
+    .hint { position:absolute; left:50%; bottom:155px; width:90%; transform:translateX(-50%); color:#d8cba9; opacity:.75; font:10px/1.5 monospace; text-align:center; }
+    .controls { position:absolute; z-index:2; inset:auto 0 max(20px, env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:end; padding:0 22px; pointer-events:none; }
+    .joystick { position:relative; width:106px; height:106px; border:2px solid #8e81a3aa; border-radius:50%; background:#2b233fcc; pointer-events:auto; }
+    .joystick:before, .joystick:after { content:""; position:absolute; background:#8e81a344; left:50%; top:50%; transform:translate(-50%,-50%); }
+    .joystick:before { width:72%; height:2px; } .joystick:after { height:72%; width:2px; }
+    .stick { position:absolute; left:50%; top:50%; width:46px; height:46px; transform:translate(-50%,-50%); border:2px solid #d5c28c; border-radius:50%; background:#557c86; }
+    .attack { width:64px; height:64px; border-radius:50%; border:2px solid #f5d77d; color:#fff1c8; background:#a44f5c; font:700 10px monospace; box-shadow:3px 4px #221421; pointer-events:auto; }
+    .attack:active { transform:translateY(3px); }
+    .return { width:58px; height:58px; margin-right:8px; border-radius:50%; border:2px solid #9ee1c8; color:#e5fff4; background:#3e7076; font:700 10px monospace; box-shadow:3px 4px #142a2c; pointer-events:auto; }
+    .return:active { transform:translateY(3px); }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header><div><div class="eyebrow">chapter 01 · hunting grounds</div><h1>황혼 숲</h1></div><a class="back" href="index.html">마을로 돌아가기</a></header>
+    <main><canvas id="game" width="240" height="320" aria-label="황혼 숲 사냥터"></canvas></main>
+    <div class="hint">푸른 포탈을 누르면 마을로 귀환 · 조이스틱으로 이동 · 공격</div>
+    <div class="controls"><div class="joystick" id="joystick" aria-label="가상 조이스틱"><div class="stick" id="stick"></div></div><div><button class="return" id="returnHome">귀환</button><button class="attack" id="attack">공격</button></div></div>
+  </div>
+  <script>
+    (() => {
+      const canvas=document.getElementById('game'), ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height;
+      const keys={}, pointer={x:0,y:0,active:false};
+      const player={x:120,y:260,dir:1,facing:{x:1,y:0},attack:0};
+      const enemies=[{x:65,y:105,hp:3,phase:0},{x:180,y:160,hp:3,phase:2},{x:60,y:215,hp:3,phase:4}];
+      const portal={x:0,y:0,r:18,state:'hidden',timer:0};
+      let time=0,last=0;
+      function input(){ let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0), y=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0); if(pointer.active){x=pointer.x;y=pointer.y;} const length=Math.hypot(x,y)||1; return {x:x/length,y:y/length}; }
+      function attack(){ if(portal.state==='casting'){portal.state='hidden';portal.timer=0;document.getElementById('returnHome').textContent='귀환';return;} if(player.attack>0)return; player.attack=16; enemies.forEach(enemy=>{const dx=enemy.x-player.x, dy=enemy.y-player.y, distance=Math.hypot(dx,dy);if(enemy.hp>0&&distance<30&&player.facing.x*dx+player.facing.y*dy>-4)enemy.hp--;}); }
+      function saveReturnPortal(){ localStorage.setItem('theGlow.returnPortal',JSON.stringify({name:'황혼 숲',href:'hunting.html'})); window.location.href='village-glow.html'; }
+      function startReturn(){ if(portal.state==='ready'){saveReturnPortal();return;} if(portal.state!=='hidden')return; portal.x=player.x; portal.y=player.y; portal.timer=2; portal.state='casting'; document.getElementById('returnHome').textContent='귀환 중'; }
+      function usePortal(){ if(portal.state==='ready'&&Math.hypot(player.x-portal.x,player.y-portal.y)<42) saveReturnPortal(); }
+      function update(dt){time+=dt;player.attack=Math.max(0,player.attack-dt*60);const v=input();if(portal.state==='casting'){if(v.x||v.y){portal.state='hidden';portal.timer=0;document.getElementById('returnHome').textContent='귀환';}else{portal.timer-=dt;if(portal.timer<=0){portal.state='ready';document.getElementById('returnHome').textContent='포탈 입장';}}}if(portal.state!=='casting'){player.x=Math.max(18,Math.min(222,player.x+v.x*.9));player.y=Math.max(34,Math.min(292,player.y+v.y*.9));if(v.x||v.y){player.facing={x:v.x,y:v.y};if(v.x)player.dir=v.x>0?1:-1;}}}
+      function draw(){ctx.fillStyle='#182932';ctx.fillRect(0,0,W,H);for(let y=0;y<H;y+=16)for(let x=0;x<W;x+=16){ctx.fillStyle=(x+y)%32?'#20403f':'#28504b';ctx.fillRect(x+2,y+2,12,12);}ctx.fillStyle='#47715f';for(let i=0;i<18;i++){const x=(i*47)%220+10,y=(i*83)%260+28;ctx.fillRect(x,y,5,20);ctx.fillRect(x-5,y+4,15,5);}if(portal.state!=='hidden'){ctx.save();ctx.translate(portal.x,portal.y);ctx.strokeStyle=portal.state==='casting'?'#f6c94a':'#79d5bd';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,portal.r+Math.sin(time*4)*2,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#d6fff0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,portal.r-6,0,Math.PI*2);ctx.stroke();ctx.restore();ctx.fillStyle='#d6fff0';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText(portal.state==='casting'?`귀환 중 ${Math.ceil(portal.timer)}`:'마을 포탈',portal.x,portal.y+31);ctx.textAlign='left';}ctx.fillStyle='#765c55';ctx.fillRect(8,282,224,16);ctx.fillStyle='#f6c94a';ctx.font='8px monospace';ctx.fillText('DANGER // 01',16,294);enemies.forEach(enemy=>{if(enemy.hp<=0)return;const bob=Math.sin(time*4+enemy.phase)*2;ctx.fillStyle='#171322';ctx.fillRect(enemy.x-8,enemy.y-4+bob,16,14);ctx.fillStyle='#b85b68';ctx.fillRect(enemy.x-6,enemy.y-10+bob,12,9);ctx.fillStyle='#f4c959';ctx.fillRect(enemy.x-4,enemy.y-7+bob,2,2);ctx.fillRect(enemy.x+2,enemy.y-7+bob,2,2);});if(player.attack>0){ctx.strokeStyle='#f6c94a';ctx.lineWidth=2;ctx.beginPath();const angle=Math.atan2(player.facing.y,player.facing.x);ctx.arc(player.x,player.y,20,angle-1,angle+1);ctx.stroke();}ctx.fillStyle='#82b9ad';ctx.fillRect(player.x-6,player.y-10,12,14);ctx.fillStyle='#e9a85c';ctx.fillRect(player.x-5,player.y-15,10,6);ctx.fillStyle='#211a32';ctx.fillRect(player.x+player.dir*2,player.y-12,2,2);}
+      function loop(now){const dt=Math.min(.033,(now-last)/1000||0);last=now;update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+      addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='j')attack();if(e.key.toLowerCase()==='e')usePortal();});addEventListener('keyup',e=>keys[e.key]=false);document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack();});document.getElementById('returnHome').addEventListener('pointerdown',e=>{e.preventDefault();startReturn();});
+      const joy=document.getElementById('joystick'),stick=document.getElementById('stick');function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=r.width*.38,d=Math.hypot(dx,dy),scale=Math.min(1,max/(d||1));pointer.x=dx/max;pointer.y=dy/max;pointer.active=true;stick.style.transform=`translate(calc(-50% + ${dx*scale}px),calc(-50% + ${dy*scale}px))`;}function joyEnd(){pointer.active=false;pointer.x=pointer.y=0;stick.style.transform='translate(-50%,-50%)';}joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMove(e);});joy.addEventListener('pointermove',e=>{if(pointer.active)joyMove(e);});joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+      canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*W/rect.width,y=(e.clientY-rect.top)*H/rect.height;if(portal.state==='ready'&&Math.hypot(x-portal.x,y-portal.y)<portal.r+12)saveReturnPortal();});
+    })();
+  </script>
+</body>
+</html>

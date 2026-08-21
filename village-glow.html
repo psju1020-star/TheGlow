@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>더 글로우: 루인스 오브 픽셀</title>
+  <style>
+    :root { --ink:#171622; --paper:#f5e8c8; --gold:#f6c94a; --coral:#ed7459; --mint:#79d5bd; --violet:#7968a8; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#171622; }
+    body { color:var(--paper); font-family:Georgia, 'Times New Roman', serif; touch-action:none; }
+    .game-shell { position:relative; width:100%; height:100%; min-height:360px; overflow:hidden; background:#171622; }
+    .game-shell:before { content:""; position:absolute; inset:0; opacity:.22; pointer-events:none; background-image:radial-gradient(#8b789b 1px, transparent 1px); background-size:7px 7px; }
+    header { position:absolute; z-index:4; top:max(18px, env(safe-area-inset-top)); left:max(20px, env(safe-area-inset-left)); right:max(20px, env(safe-area-inset-right)); display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { max-width:340px; text-shadow:3px 3px 0 #3b3158; }
+    .eyebrow { color:var(--gold); font:700 11px/1.1 monospace; letter-spacing:3px; text-transform:uppercase; }
+    h1 { margin:7px 0 0; color:var(--paper); font-size:clamp(21px, 4vw, 38px); line-height:.92; letter-spacing:-1px; }
+    .stats { display:flex; flex-direction:column; align-items:flex-end; gap:8px; font:700 11px monospace; letter-spacing:1px; }
+    .inventory-toggle { pointer-events:auto; padding:10px 12px; border:2px solid #d5c28c; color:#fff1c8; background:#3b3158; box-shadow:3px 3px 0 #0c0b12; font:700 11px monospace; letter-spacing:1px; }
+    .inventory-toggle:active { transform:translateY(2px); box-shadow:1px 1px 0 #0c0b12; }
+    .screen-link { pointer-events:auto; display:block; margin-top:8px; padding:8px 10px; border:1px solid #827397; color:#d8cba9; background:#262137dd; font:700 10px monospace; text-align:center; text-decoration:none; }
+    .inventory-panel { position:absolute; z-index:8; top:86px; right:max(20px, env(safe-area-inset-right)); display:none; width:min(300px, calc(100% - 40px)); padding:14px; border:2px solid #827397; background:#201b32f5; box-shadow:5px 5px 0 #0c0b12; }
+    .inventory-panel.open { display:block; }
+    .inventory-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; color:var(--gold); font:700 12px monospace; letter-spacing:2px; }
+    .inventory-close { border:0; color:#d8cba9; background:transparent; font:700 16px monospace; }
+    .inventory-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+    .item-slot { min-height:72px; padding:8px 4px; border:1px solid #615373; background:#2d2745; text-align:center; font:10px/1.4 monospace; }
+    .item-icon { display:block; height:28px; color:var(--gold); font:700 24px/1 monospace; }
+    .item-count { color:#f5e8c8; font-size:12px; }
+    .inventory-note { margin:12px 0 0; color:#a99bb2; font:9px/1.4 monospace; }
+    .stat-box { min-width:128px; padding:8px 10px; border:2px solid #827397; background:#262137dd; box-shadow:3px 3px 0 #0c0b12; }
+    .bar { width:100%; height:7px; margin-top:5px; background:#4a4055; border:1px solid #0e0c13; }
+    .bar i { display:block; height:100%; width:72%; background:var(--coral); }
+    .bar.energy i { width:38%; background:var(--gold); }
+    main { width:100%; height:100%; display:grid; place-items:center; }
+    #game { display:block; width:min(100vw, calc(100vh * .78)); height:min(100vh, calc(100vw * 1.282)); max-height:100%; image-rendering:pixelated; image-rendering:crisp-edges; background:#201c32; box-shadow:0 0 0 3px #0b0910, 0 0 70px #0a0811; }
+    .hint { position:absolute; z-index:3; left:50%; bottom:24px; width:min(90%, 620px); transform:translateX(-50%); color:#d8cba9; opacity:.7; font:10px/1.5 monospace; letter-spacing:1px; text-align:center; }
+    .controls { position:absolute; z-index:5; inset:auto 0 max(20px, env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:end; padding:0 max(22px, env(safe-area-inset-left)) 0 max(22px, env(safe-area-inset-right)); pointer-events:none; }
+    .joystick { position:relative; width:126px; height:126px; border:2px solid #8e81a3aa; border-radius:50%; background:#2b233fcc; box-shadow:0 4px 0 #100d18; pointer-events:auto; }
+    .joystick:before, .joystick:after { content:""; position:absolute; background:#8e81a344; left:50%; top:50%; transform:translate(-50%,-50%); }
+    .joystick:before { width:72%; height:2px; } .joystick:after { height:72%; width:2px; }
+    .stick { position:absolute; left:50%; top:50%; width:52px; height:52px; transform:translate(-50%,-50%); border:2px solid #d5c28c; border-radius:50%; background:#806c9ecc; box-shadow:inset 0 0 0 6px #6a5983, 3px 3px 0 #15111e; }
+    .action-buttons { display:flex; gap:13px; align-items:end; pointer-events:auto; }
+    .action { display:grid; place-items:center; width:68px; height:68px; border-radius:50%; border:2px solid #f5d77d; background:#a44f5cdd; color:#fff1c8; font:700 11px monospace; box-shadow:3px 4px 0 #221421; user-select:none; }
+    .action.boost { width:54px; height:54px; background:#557c86dd; border-color:#9ee1c8; margin-bottom:24px; }
+    .action:active, .action.active { transform:translateY(3px); filter:brightness(1.3); box-shadow:1px 1px 0 #221421; }
+    .corner { position:absolute; right:22px; bottom:17px; color:#8c809a; font:9px monospace; }
+    .location-panel { position:absolute; z-index:9; left:50%; top:50%; display:none; width:min(88%, 330px); transform:translate(-50%,-50%); padding:18px; border:2px solid var(--gold); background:#201b32f7; box-shadow:6px 6px 0 #0c0b12; }
+    .location-panel.open { display:block; }
+    .location-panel h2 { margin:0 0 7px; color:var(--gold); font-size:22px; }
+    .location-panel p { margin:0 0 15px; color:#d8cba9; font:11px/1.6 monospace; }
+    .location-close { float:right; border:0; color:#d8cba9; background:transparent; font:700 20px monospace; }
+    .location-action { width:100%; padding:12px; border:2px solid #d5c28c; color:#fff1c8; background:#3b3158; font:700 11px monospace; }
+    @media (orientation:portrait) { .stats { display:none; } .hint { bottom:160px; } .controls { padding-bottom:4px; } }
+    @media (orientation:portrait) { .inventory-panel { top:72px; } }
+    @media (max-width:430px) { .joystick { width:106px; height:106px; } .stick { width:46px; height:46px; } .action { width:62px; height:62px; } .action.boost { width:49px; height:49px; } h1 { font-size:22px; } }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <header>
+      <div class="brand"><div class="eyebrow">chapter 01 · village of glow</div><h1>빛의 마을</h1></div>
+      <div class="stats"><div class="stat-box">HP <div class="bar"><i></i></div></div><div class="stat-box">GLOW <div class="bar energy"><i></i></div></div></div>
+      <div><button class="inventory-toggle" id="inventoryToggle" aria-label="인벤토리 열기">BAG [ I ]</button><a class="screen-link" href="hunting.html">사냥터로 이동</a></div>
+    </header>
+    <section class="inventory-panel" id="inventoryPanel" aria-label="인벤토리">
+      <div class="inventory-heading"><span>INVENTORY // LOOT</span><button class="inventory-close" id="inventoryClose" aria-label="인벤토리 닫기">×</button></div>
+      <div class="inventory-grid">
+        <div class="item-slot"><span class="item-icon">◆</span>글로우 파편<br><span class="item-count" id="shardCount">0</span></div>
+        <div class="item-slot"><span class="item-icon">+</span>회복 물약<br><span class="item-count" id="potionCount">0</span></div>
+        <div class="item-slot"><span class="item-icon">◇</span>고대 유물<br><span class="item-count" id="relicCount">0</span></div>
+      </div>
+      <p class="inventory-note">쓰러진 적 주변의 빛나는 아이템에 가까이 다가가면 자동으로 획득합니다.</p>
+    </section>
+    <section class="location-panel" id="locationPanel" aria-live="polite"><button class="location-close" id="locationClose" aria-label="닫기">×</button><h2 id="locationTitle">시설</h2><p id="locationDescription"></p><button class="location-action" id="locationAction">들어가기</button></section>
+    <main><canvas id="game" width="240" height="320" aria-label="빛의 마을 게임 화면"></canvas></main>
+    <div class="hint">건물이나 귀환 포탈 근처로 이동 · 상호작용 버튼으로 입장</div>
+    <div class="controls">
+      <div class="joystick" id="joystick" aria-label="가상 조이스틱"><div class="stick" id="stick"></div></div>
+      <div class="action-buttons"><button class="action boost" id="boost">가방</button><button class="action" id="attack">상호작용</button></div>
+    </div>
+    <div class="corner">RUINS // 01</div>
+  </div>
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const keys = {}, pointer = { x:0, y:0, active:false };
+      const player = { x:120, y:258, dir:1, hp:100, glow:38 };
+      const inventory = { shard:0, potion:2, relic:0 };
+      const savedPortal = localStorage.getItem('theGlow.returnPortal');
+      const returnPortal = savedPortal ? { x:198, y:270, r:18, ...JSON.parse(savedPortal) } : null;
+      const buildings = [
+        { id:'blacksmith', name:'대장장이', x:30, y:48, w:72, h:55, color:'#a44f5c', icon:'⚒', description:'무기와 방어구를 강화하는 곳입니다.' },
+        { id:'potion', name:'물약 상인', x:138, y:48, w:72, h:55, color:'#557c86', icon:'+', description:'회복 물약과 모험에 필요한 소모품을 팝니다.' },
+        { id:'gem', name:'보석 상인', x:30, y:128, w:72, h:55, color:'#7968a8', icon:'◆', description:'빛나는 보석을 사고팔 수 있습니다.' },
+        { id:'enchant', name:'마법부여 상인', x:138, y:128, w:72, h:55, color:'#9b6b95', icon:'✦', description:'장비에 신비한 능력을 부여합니다.' },
+        { id:'storage', name:'창고', x:84, y:205, w:72, h:42, color:'#806c51', icon:'▣', description:'아이템을 안전하게 보관하고 꺼낼 수 있습니다.' }
+      ];
+      let last = 0, time = 0, selectedBuilding = null;
+      const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+      function input() {
+        let x = (keys.ArrowRight||keys.d?1:0) - (keys.ArrowLeft||keys.a?1:0), y = (keys.ArrowDown||keys.s?1:0) - (keys.ArrowUp||keys.w?1:0);
+        if (pointer.active) { x = pointer.x; y = pointer.y; }
+        const length = Math.hypot(x,y) || 1;
+        return {x:x/length * (Math.abs(x)+Math.abs(y)>1 ? .707 : 1), y:y/length * (Math.abs(x)+Math.abs(y)>1 ? .707 : 1)};
+      }
+      function updateInventory() {
+        document.getElementById('shardCount').textContent=inventory.shard;
+        document.getElementById('potionCount').textContent=inventory.potion;
+        document.getElementById('relicCount').textContent=inventory.relic;
+      }
+      function nearestBuilding() {
+        return buildings.reduce((near, building) => Math.hypot(building.x + building.w / 2 - player.x, building.y + building.h / 2 - player.y) < Math.hypot(near.x + near.w / 2 - player.x, near.y + near.h / 2 - player.y) ? building : near, buildings[0]);
+      }
+      function openBuilding(building) {
+        if (!building) return;
+        selectedBuilding = building;
+        document.getElementById('locationTitle').textContent = building.name;
+        document.getElementById('locationDescription').textContent = building.description;
+        document.getElementById('locationAction').textContent = `${building.name} 이용하기`;
+        document.getElementById('locationPanel').classList.add('open');
+      }
+      function interact() {
+        if (returnPortal && Math.hypot(returnPortal.x-player.x, returnPortal.y-player.y) < 48) { window.location.href=returnPortal.href; return; }
+        const building = nearestBuilding();
+        if (Math.hypot(building.x + building.w / 2 - player.x, building.y + building.h / 2 - player.y) < 48) openBuilding(building);
+      }
+      function update(dt) {
+        time += dt;
+        const v=input(), speed=.85;
+        player.x=clamp(player.x+v.x*speed,16,224); player.y=clamp(player.y+v.y*speed,25,292);
+        if (v.x) player.dir=v.x>0?1:-1;
+        document.querySelector('.bar i').style.width=player.hp+'%'; document.querySelector('.energy i').style.width=player.glow+'%';
+      }
+      function draw() {
+        ctx.fillStyle='#242039'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#2d2745'; for(let y=0;y<H;y+=16) for(let x=0;x<W;x+=16) { ctx.fillRect(x+1,y+1,14,14); ctx.fillStyle='#332c4c'; ctx.fillRect(x+2,y+2,12,1); ctx.fillStyle='#2d2745'; }
+        ctx.fillStyle='#524362'; ctx.fillRect(10,18,220,286); ctx.fillStyle='#725872'; ctx.fillRect(15,22,210,278);
+        ctx.fillStyle='#8b6a75'; ctx.fillRect(107,22,26,278); ctx.fillRect(15,108,210,22); ctx.fillStyle='#6e536d'; ctx.fillRect(111,22,18,278); ctx.fillRect(15,112,210,14);
+        buildings.forEach(building=>{
+          ctx.fillStyle='#171322'; ctx.fillRect(building.x+3,building.y+4,building.w,building.h);
+          ctx.fillStyle=building.color; ctx.fillRect(building.x,building.y,building.w,building.h);
+          ctx.fillStyle='#e3b75e'; ctx.fillRect(building.x+6,building.y+6,building.w-12,5);
+          ctx.fillStyle='#201a2e'; ctx.fillRect(building.x+building.w/2-8,building.y+building.h-18,16,18);
+          ctx.fillStyle='#fff1c8'; ctx.font='16px monospace'; ctx.textAlign='center'; ctx.fillText(building.icon,building.x+building.w/2,building.y+27);
+          ctx.fillStyle='#f5e8c8'; ctx.font='8px monospace'; ctx.fillText(building.name,building.x+building.w/2,building.y+building.h+12);
+        });
+        if (returnPortal) { ctx.save(); ctx.translate(returnPortal.x,returnPortal.y); ctx.strokeStyle='#79d5bd'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,0,returnPortal.r+Math.sin(time*4)*2,0,Math.PI*2); ctx.stroke(); ctx.strokeStyle='#d6fff0'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(0,0,returnPortal.r-6,0,Math.PI*2); ctx.stroke(); ctx.restore(); ctx.fillStyle='#d6fff0'; ctx.font='8px monospace'; ctx.textAlign='center'; ctx.fillText(`${returnPortal.name} 포탈`,returnPortal.x,returnPortal.y+30); ctx.textAlign='left'; }
+        ctx.fillStyle='#f6c94a'; ctx.fillRect(112,155,16,3); ctx.fillStyle='#d6caac'; ctx.font='8px monospace'; ctx.fillText('마을 광장',120,174);
+        const bob=Math.sin(time*4)*1.5; ctx.fillStyle='#171322'; ctx.fillRect(player.x-7,player.y+5+bob,14,4); ctx.fillStyle='#82b9ad'; ctx.fillRect(player.x-6,player.y-9+bob,12,14); ctx.fillStyle='#e9a85c'; ctx.fillRect(player.x-5,player.y-14+bob,10,6); ctx.fillStyle='#211a32'; ctx.fillRect(player.x+player.dir*2,player.y-12+bob,2,2);
+        ctx.textAlign='left'; ctx.fillStyle='#d6caac'; ctx.font='7px monospace'; ctx.fillText('VILLAGE OF GLOW',18,314);
+      }
+      function loop(now) { const dt=Math.min(.033,(now-last)/1000||0); last=now; update(dt); draw(); requestAnimationFrame(loop); } requestAnimationFrame(loop);
+      addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='j'||e.key.toLowerCase()==='e')interact();}); addEventListener('keyup',e=>keys[e.key]=false);
+      document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();interact();});
+      document.getElementById('boost').addEventListener('pointerdown',e=>{e.preventDefault();document.getElementById('inventoryPanel').classList.toggle('open');});
+      const inventoryPanel=document.getElementById('inventoryPanel');
+      document.getElementById('inventoryToggle').addEventListener('pointerdown',e=>{e.preventDefault();inventoryPanel.classList.toggle('open');});
+      document.getElementById('inventoryClose').addEventListener('pointerdown',e=>{e.preventDefault();inventoryPanel.classList.remove('open');});
+      addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i')inventoryPanel.classList.toggle('open');});
+      const locationPanel=document.getElementById('locationPanel');
+      document.getElementById('locationClose').addEventListener('pointerdown',e=>{e.preventDefault();locationPanel.classList.remove('open');});
+      document.getElementById('locationAction').addEventListener('pointerdown',e=>{e.preventDefault();document.getElementById('locationDescription').textContent=`${selectedBuilding.name}의 기능은 다음 단계에서 열립니다.`;});
+      canvas.addEventListener('pointerdown',e=>{ const rect=canvas.getBoundingClientRect(); const x=(e.clientX-rect.left)*W/rect.width, y=(e.clientY-rect.top)*H/rect.height; if(returnPortal&&Math.hypot(x-returnPortal.x,y-returnPortal.y)<returnPortal.r+12){window.location.href=returnPortal.href;return;} const building=buildings.find(item=>x>=item.x&&x<=item.x+item.w&&y>=item.y&&y<=item.y+item.h); if(building) openBuilding(building); });
+      const joy=document.getElementById('joystick'), stick=document.getElementById('stick');
+      function joyMove(e) { const r=joy.getBoundingClientRect(), dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2), max=r.width*.38, d=Math.hypot(dx,dy), scale=Math.min(1,max/(d||1)); pointer.x=dx/max;pointer.y=dy/max;pointer.active=true;stick.style.transform=`translate(calc(-50% + ${dx*scale}px), calc(-50% + ${dy*scale}px))`; }
+      function joyEnd(){pointer.active=false;pointer.x=pointer.y=0;stick.style.transform='translate(-50%,-50%)';}
+      joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMove(e);}); joy.addEventListener('pointermove',e=>{if(pointer.active)joyMove(e);}); joy.addEventListener('pointerup',joyEnd); joy.addEventListener('pointercancel',joyEnd);
+    })();
+  </script>
+</body>
+</html>

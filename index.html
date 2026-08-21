@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>더 글로우 - 월드</title>
+  <style>
+    :root { --ink:#171622; --paper:#f5e8c8; --gold:#f6c94a; --coral:#ed7459; --mint:#79d5bd; --violet:#7968a8; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; min-height:100%; background:var(--ink); }
+    body { color:var(--paper); font-family:Georgia, 'Times New Roman', serif; }
+    .world { min-height:100vh; padding:clamp(28px, 8vw, 72px) 20px 40px; background:radial-gradient(circle at 50% 10%, #43355b 0, #201b32 38%, #171622 78%); }
+    .wrap { width:min(100%, 720px); margin:0 auto; }
+    .eyebrow { color:var(--gold); font:700 11px monospace; letter-spacing:3px; text-transform:uppercase; }
+    h1 { margin:10px 0 8px; font-size:clamp(34px, 10vw, 68px); line-height:.9; text-shadow:4px 4px #3b3158; }
+    .intro { max-width:470px; margin:0 0 34px; color:#d8cba9; font:12px/1.7 monospace; }
+    .section-title { margin:30px 0 12px; color:#a99bb2; font:700 11px monospace; letter-spacing:2px; }
+    .world-list { display:grid; gap:12px; }
+    .world-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px; border:2px solid #827397; color:var(--paper); background:#262137dd; box-shadow:4px 4px #0c0b12; text-decoration:none; }
+    .world-card:active { transform:translate(2px, 2px); box-shadow:2px 2px #0c0b12; }
+    .world-card strong { display:block; margin-bottom:6px; font-size:21px; }
+    .world-card span { color:#a99bb2; font:10px/1.5 monospace; }
+    .world-card b { color:var(--gold); font:20px monospace; }
+    .locked { opacity:.45; pointer-events:none; }
+    footer { margin-top:34px; color:#786b84; font:10px monospace; }
+  </style>
+</head>
+<body>
+  <main class="world">
+    <div class="wrap">
+      <div class="eyebrow">the glow // world map</div>
+      <h1>더 글로우</h1>
+      <p class="intro">모험을 시작할 장소를 선택하세요. 마을과 사냥터는 각각 독립된 화면으로 관리됩니다.</p>
+      <div class="section-title">VILLAGES // 마을</div>
+      <nav class="world-list" aria-label="마을 목록">
+        <a class="world-card" href="village-glow.html"><div><strong>빛의 마을</strong><span>대장장이 · 물약 상인 · 보석 상인 · 마법부여 상인 · 창고</span></div><b>→</b></a>
+        <a class="world-card locked" href="#"><div><strong>두 번째 마을</strong><span>잠김 · 다음 업데이트</span></div><b>×</b></a>
+      </nav>
+      <div class="section-title">HUNTING GROUNDS // 사냥터</div>
+      <nav class="world-list" aria-label="사냥터 목록">
+        <a class="world-card" href="hunting.html"><div><strong>황혼 숲</strong><span>초급 사냥터 · 몬스터 3종</span></div><b>→</b></a>
+      </nav>
+      <footer>CHAPTER 01 · ROUTE SELECT</footer>
+    </div>
+  </main>
+</body>
+</html>
